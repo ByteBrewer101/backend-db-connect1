@@ -1,13 +1,17 @@
 const { default: mongoose } = require("mongoose");
 
-const todoSchema = new mongoose.Schema({
-    title : String,
-    desc : String
+const userSchema = new mongoose.Schema({
+    email : {
+        type : String ,
+        unique: true
+    },
+    password : String,
 })
 
 
-const todoModel = mongoose.model('todoSchema',todoSchema)
+const userModel = mongoose.model('user',userSchema)
 
-module.exports = {
-    todoModel
+
+module.exports={
+    userModel
 }

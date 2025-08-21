@@ -1,66 +1,121 @@
 const express = require("express");
 const { default: mongoose } = require("mongoose");
-const { todoModel } = require("./models");
-
-const app = express();
-const port = 5000;
-const URI = "mongodb://localhost:27017/atharva";
+const { userModel } = require("./models");
+const jwt = require('jsonwebtoken')
+const PORT = 5000;
+const SECRET = "secret"
+const app = express()
 app.use(express.json())
-
-//connect to the database
-
-//1. write a function 
-//2. run the function before express server 
 async function connectDb(){
-  const conn = await mongoose.connect(URI)
 
-  if(conn){
-    console.log("db connected");
-  }
-
+  const conn = await mongoose.connect("mongodb://localhost:27017/auth");
+console.log("db connected");
 }
-
 connectDb()
 
 
+//signup 
+//singin 
+
+app.post('/signup',async(req,res)=>{
+
+  try{
 
 
-app.post('/create',async (req,res)=>{
+    const {email , password} = req.body;
 
-  const title = req.body.title
-  const desc = req.body.desc
+    const currUser = await userModel.findOne({email})
 
-  const response = await todoModel.create({
-    title,
-    desc
-  })
+    if(currUser){
+      return res.json({
+        msg : "user already exists"
+      })
+    }else {
+      const currUser = await userModel.create({
+        email,
+        password
+      })
 
-  res.json({
-    msg :"created",
-    response
-  })
+      const currUser2 = {
+        email : currUser.email
+        // password : currUser.password
+      }
+
+      const currToken = jwt.sign(currUser2,SECRET)
+     
+
+
+
+
+
+      return res.json({
+        msg : "user created successfully",
+        token : `Bearer ${currToken}`
+      })
+    }
+
+
+
+
+
+  }catch(e){
+    res.status(500).json({
+      msg : "error"
+    })
+  }
+
 
 
 
 })
 
 
-app.get("/getall", async (req, res) => {
-  
-  const allTodos = await todoModel.find({})
+app.post('/signin',async(req,res)=>{
+  try{
 
-  res.json({
-    msg : "success",
-    allTodos
-  })
+    const {email,password} = req.body
+
+    const currUser = await userModel.findOne({
+      email,
+      password
+    })
+
+    if(currUser){
+      //jwt res
+      const curruser2 = {
+        email : currUser.email
+
+      }
+
+      const currToken = jwt.sign(curruser2,SECRET)
+
+      return res.json({
+        msg :"user found",
+        token : `Bearer ${currToken}`
+      })
 
 
-});
+
+    }else{
+      //error user not found
+      
+      return res.json({
+        msg :"error user not found"
+      })
+    }
+
+
+
+  }catch(e){
+    res.status(500).json({
+      msg : "error"
+    })
+  }
+})
 
 
 
 
-
-app.listen(port, () => {
-  console.log(`Example app listening on port ${port}`);
-});
+app.listen(PORT,()=>{
+console.log("running on "+ PORT);
+})
